@@ -1,0 +1,10 @@
+[
+  {
+    "seleccion": "Mostrar recetas",
+    "nrecetas": 3
+  },
+  {
+    "seleccion": "Exportar a xml",
+    "nrecetas": 3
+  }
+]
