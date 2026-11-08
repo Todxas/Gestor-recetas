@@ -73,7 +73,32 @@ public class GestorRecetas {
         }
     }
 
-private static void historial() {
+    private static void comprobar() throws IOException {
+        if (!docDAT.exists()){
+            docDAT.createNewFile();
+        }
+        if (docDAT.length()==0){
+            try(DataOutputStream escribeFichero = new DataOutputStream( new FileOutputStream(docDAT,true))){
+                String[] Comidas = {"Espaguetis", "Albondigas", "Hamburguesa"};
+                int[] ids={1,2,3};
+                int [] tiempo={45,10,15};
+                try (RandomAccessFile fichero = new RandomAccessFile(docDAT, "rw")) {
+                    for (int i = 0; i < Comidas.length; i++) {
+                        StringBuffer nombre = new StringBuffer(Comidas[i]);
+                        nombre.setLength(30);
+                        escribeFichero.writeChars(nombre.toString());
+                        escribeFichero.writeInt(ids[i]);
+                        escribeFichero.writeInt(tiempo[i]);
+                    }
+                    System.out.println("Registros almacenados correctamente.");
+                }
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        }
+    }
+
+    private static void historial() {
         if (!docJSON.exists() || docJSON.length() == 0) {
             return;
         }
@@ -88,28 +113,6 @@ private static void historial() {
             }
         } catch (Exception e) {
             System.out.println("Aviso: El formato del historial anterior era diferente o estaba vacío.");
-        }
-    }
-    private static void metergson() {
-        Gson gson = new GsonBuilder().setPrettyPrinting().create();
-        ArrayList<Configuracion> listaHistorial = new ArrayList<>();
-        if (docJSON.exists() && docJSON.length() > 0) {
-            try (FileReader mgeson = new FileReader(docJSON)) {
-                Configuracion[] existentes = gson.fromJson(mgeson, Configuracion[].class);
-                if (existentes != null) {
-                    for (Configuracion c : existentes) {
-                        listaHistorial.add(c);
-                    }
-                }
-            } catch (Exception e) {
-                System.out.println("Ha habido un error con el JSON");
-            }
-        }
-        listaHistorial.add(configuracion);
-        try (FileWriter fichero = new FileWriter(docJSON)) {
-            gson.toJson(listaHistorial, fichero);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
         }
     }
 
@@ -129,6 +132,120 @@ private static void historial() {
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    public static void mostrar(){
+        try(RandomAccessFile mostrar=new RandomAccessFile(docDAT,"r")) {
+            while(mostrar.getFilePointer()< docDAT.length()){
+                char[] nombre=new char[30];
+                for (int i=0;i<nombre.length;i++){
+                    nombre[i] = mostrar.readChar();
+                }
+                String nombreaparece=new String(nombre).trim();
+                Receta receta = new Receta(nombreaparece,mostrar.readInt(),mostrar.readInt());
+                System.out.println("ID: "+receta.getId());
+                System.out.println("Nombre: "+receta.getNombre());
+                System.out.println("Tiempo de preparacíon: "+receta.getTiempo());
+                System.out.println("-----------------------------------");
+            }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public static void Buscar() {
+        System.out.println("Ingrese el id de la receta que deseas ver");
+        int id=sc.nextInt();
+        boolean encontrado=false;
+        int ids=0;
+        int tiempo=0;
+        char[] nombre=new char[30];
+        String nombrereceta="";
+        Receta recetaEncontrada = null;
+        try(RandomAccessFile buscar=new RandomAccessFile(docDAT,"r")) {
+            while(buscar.getFilePointer()< docDAT.length()){
+                for (int i=0;i<nombre.length;i++){
+                    nombre[i] = buscar.readChar();
+                }
+                ids=buscar.readInt();
+                int tiempo2=buscar.readInt();
+                if(id==ids){
+                    nombrereceta=new String(nombre).trim();
+                    tiempo=tiempo2;
+                    encontrado=true;
+                    recetaEncontrada = new Receta(nombrereceta, ids, tiempo);
+
+                }
+            }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+        if(encontrado==false){
+            System.out.println("No existe el receta que deseas ver");
+        }
+        else{
+            System.out.println(recetaEncontrada);
+        }
+    }
+
+    private static void modificarTiempo(){
+        try(RandomAccessFile mt=new RandomAccessFile(docDAT,"rw")) {
+            System.out.println("Ingrese el id de la receta que deseas modificar");
+            int seleccion=sc.nextInt();
+            boolean encontrado=false;
+            char[] nombre=new char[30];
+            while(mt.getFilePointer()< docDAT.length()){
+                for (int i=0;i<nombre.length;i++){
+                    nombre[i] = mt.readChar();
+                }
+                int id=mt.readInt();
+                int tiempo2=mt.readInt();
+                if(seleccion==id){
+                    encontrado=true;
+                    mt.seek(mt.getFilePointer()-4);
+                    System.out.println("Se a encontrado la receta, actualmente tiene de tiempo "+tiempo2);
+                    System.out.println("Ingrese el tiempo que deseas modifcar");
+                    int tiempo = sc.nextInt();
+                    mt.writeInt(tiempo);
+                    System.out.println("Se a cambiado correctamente tiempo");
+                }
+            }
+            if(!encontrado){
+                System.out.println("No existe el id de la receta");
+            }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static void Añadir() {
+        char[] nombre=new char[30];
+        ArrayList<Integer> ids=new ArrayList<>();
+        try(RandomAccessFile añadir=new RandomAccessFile(docDAT,"rw")) {
+            while(añadir.getFilePointer()< docDAT.length()){
+                for (int i=0;i<nombre.length;i++){
+                    nombre[i] = añadir.readChar();
+                }
+                ids.add(añadir.readInt());
+                int tiempo2=añadir.readInt();
+            }
+            sc.nextLine();
+            System.out.println("Ingrese el nombre de la receta.");
+            String nombre1=sc.nextLine();
+            int nid= Collections.max(ids)+1;
+            System.out.println("Ingrese el tiempo de elaboracion");
+            int ntiempo=sc.nextInt();
+            StringBuffer newnombre=new StringBuffer(nombre1);
+            newnombre.setLength(30);
+            añadir.writeChars(newnombre.toString());
+            añadir.writeInt(nid);
+            añadir.writeInt(ntiempo);
+            System.out.println("Receta añadida con exito.");
+            añadir.close();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
     }
 
     private static void Exportar() {
@@ -179,142 +296,27 @@ private static void historial() {
         }
         System.out.println("Exportado correctamente");
     }
-
-    private static void Añadir() {
-        char[] nombre=new char[30];
-        ArrayList<Integer> ids=new ArrayList<>();
-        try(RandomAccessFile añadir=new RandomAccessFile(docDAT,"rw")) {
-            while(añadir.getFilePointer()< docDAT.length()){
-                for (int i=0;i<nombre.length;i++){
-                    nombre[i] = añadir.readChar();
+    private static void metergson() {
+        Gson gson = new GsonBuilder().setPrettyPrinting().create();
+        ArrayList<Configuracion> listaHistorial = new ArrayList<>();
+        if (docJSON.exists() && docJSON.length() > 0) {
+            try (FileReader mgeson = new FileReader(docJSON)) {
+                Configuracion[] existentes = gson.fromJson(mgeson, Configuracion[].class);
+                if (existentes != null) {
+                    for (Configuracion c : existentes) {
+                        listaHistorial.add(c);
+                    }
                 }
-                ids.add(añadir.readInt());
-                int tiempo2=añadir.readInt();
+            } catch (Exception e) {
+                System.out.println("Ha habido un error con el JSON");
             }
-            sc.nextLine();
-            System.out.println("Ingrese el nombre de la receta.");
-            String nombre1=sc.nextLine();
-            int nid= Collections.max(ids)+1;
-            System.out.println("Ingrese el tiempo de elaboracion");
-            int ntiempo=sc.nextInt();
-           StringBuffer newnombre=new StringBuffer(nombre1);
-           newnombre.setLength(30);
-           añadir.writeChars(newnombre.toString());
-           añadir.writeInt(nid);
-           añadir.writeInt(ntiempo);
-           System.out.println("Receta añadida con exito.");
-           añadir.close();
-        } catch (IOException e) {
-            throw new RuntimeException(e);
         }
-
-    }
-
-    private static void modificarTiempo(){
-        try(RandomAccessFile mt=new RandomAccessFile(docDAT,"rw")) {
-            System.out.println("Ingrese el id de la receta que deseas modificar");
-            int seleccion=sc.nextInt();
-            boolean encontrado=false;
-            char[] nombre=new char[30];
-            while(mt.getFilePointer()< docDAT.length()){
-                for (int i=0;i<nombre.length;i++){
-                    nombre[i] = mt.readChar();
-                }
-                int id=mt.readInt();
-                int tiempo2=mt.readInt();
-                if(seleccion==id){
-                    encontrado=true;
-                    mt.seek(mt.getFilePointer()-4);
-                    System.out.println("Se a encontrado la receta, actualmente tiene de tiempo "+tiempo2);
-                    System.out.println("Ingrese el tiempo que deseas modifcar");
-                    int tiempo = sc.nextInt();
-                    mt.writeInt(tiempo);
-                    System.out.println("Se a cambiado correctamente tiempo");
-                }
-            }
-            if(!encontrado){
-                System.out.println("No existe el id de la receta");
-            }
+        listaHistorial.add(configuracion);
+        try (FileWriter fichero = new FileWriter(docJSON)) {
+            gson.toJson(listaHistorial, fichero);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
     }
 
-    public static void Buscar() {
-        System.out.println("Ingrese el id de la receta que deseas ver");
-        int id=sc.nextInt();
-        boolean encontrado=false;
-        int ids=0;
-        int tiempo=0;
-        char[] nombre=new char[30];
-        String nombrereceta="";
-        Receta recetaEncontrada = null;
-        try(RandomAccessFile buscar=new RandomAccessFile(docDAT,"r")) {
-            while(buscar.getFilePointer()< docDAT.length()){
-                for (int i=0;i<nombre.length;i++){
-                    nombre[i] = buscar.readChar();
-                }
-                ids=buscar.readInt();
-                int tiempo2=buscar.readInt();
-                if(id==ids){
-                    nombrereceta=new String(nombre).trim();
-                    tiempo=tiempo2;
-                    encontrado=true;
-                    recetaEncontrada = new Receta(nombrereceta, ids, tiempo);
-                    
-                }
-            }
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-        if(encontrado==false){
-            System.out.println("No existe el receta que deseas ver");
-        }
-        else{
-            System.out.println(recetaEncontrada);
-        }
-    }
-
-    private static void comprobar() throws IOException {
-        if (!docDAT.exists()){
-            docDAT.createNewFile();
-        }
-        if (docDAT.length()==0){
-       try(DataOutputStream escribeFichero = new DataOutputStream( new FileOutputStream(docDAT,true))){
-           String[] Comidas = {"Espaguetis", "Albondigas", "Hamburguesa"};
-           int[] ids={1,2,3};
-           int [] tiempo={45,10,15};
-           try (RandomAccessFile fichero = new RandomAccessFile(docDAT, "rw")) {
-               for (int i = 0; i < Comidas.length; i++) {
-                   StringBuffer nombre = new StringBuffer(Comidas[i]);
-                   nombre.setLength(30);
-                   escribeFichero.writeChars(nombre.toString());
-                   escribeFichero.writeInt(ids[i]);
-                   escribeFichero.writeInt(tiempo[i]);
-               }
-               System.out.println("Registros almacenados correctamente.");
-           }
-       } catch (IOException e) {
-           throw new RuntimeException(e);
-       }
-    }
-    }
-    public static void mostrar(){
-        try(RandomAccessFile mostrar=new RandomAccessFile(docDAT,"r")) {
-            while(mostrar.getFilePointer()< docDAT.length()){
-                char[] nombre=new char[30];
-                for (int i=0;i<nombre.length;i++){
-                        nombre[i] = mostrar.readChar();
-                }
-                String nombreaparece=new String(nombre).trim();
-                Receta receta = new Receta(nombreaparece,mostrar.readInt(),mostrar.readInt());
-                System.out.println("ID: "+receta.getId());
-                System.out.println("Nombre: "+receta.getNombre());
-                System.out.println("Tiempo de preparacíon: "+receta.getTiempo());
-                System.out.println("-----------------------------------");
-            }
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-    }
 }

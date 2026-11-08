@@ -22,6 +22,6 @@ public class Configuracion {
 
     @Override
     public String toString() {
-        return "Configuración{" + "usado='" + seleccion + '\'' + ", recetas=" + nrecetas + '}';
+        return "ultima accion seleccionada: " + seleccion + ", numero de recetas: " + nrecetas;
     }
 }

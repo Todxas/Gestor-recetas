@@ -1,13 +1,9 @@
 package org.example;
 
 public class Receta{
-    String nombre;/*27*/
-   int id;/*4*/
-    int tiempo;/*4*/
-/*
-* char=2
-* int=4
-* doble=8*/
+    String nombre;
+   int id;
+    int tiempo;
 
     public Receta(String nombre, int id, int tiempo) {
         this.nombre = nombre;
@@ -41,10 +37,6 @@ public class Receta{
 
     @Override
     public String toString() {
-        return "Receta{" +
-                "nombre='" + nombre + '\'' +
-                ", id=" + id +
-                ", tiempo=" + tiempo +
-                '}';
+        return "Receta: " + "nombre: " + nombre + ", id: " + id + ", tiempo: " + tiempo + " minutos";
     }
 }
